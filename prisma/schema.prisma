@@ -1,0 +1,480 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CLIENT
+  FREELANCER
+  ADMIN
+}
+
+enum TaskCategory {
+  WRITING
+  DATA
+  DESIGN
+  SOFTWARE
+}
+
+enum TaskComplexity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ScoreConfidence {
+  UNVERIFIED
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ScoreAxis {
+  QUALITY
+  RELIABILITY
+  PRICE_COMPETITIVENESS
+}
+
+enum ProposalStatus {
+  PENDING
+  NEGOTIATING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum NegotiationStatus {
+  ACTIVE
+  AGREED
+  FAILED_AGENT_WALKED
+  FAILED_FREELANCER_REJECTED
+  FAILED_MAX_ROUNDS
+}
+
+enum NegotiationActorRole {
+  AGENT
+  FREELANCER
+  SYSTEM
+}
+
+enum NegotiationAction {
+  PROPOSAL
+  OFFER
+  COUNTER
+  ASK_JUSTIFICATION
+  ACCEPT
+  REJECT
+  WALK_AWAY
+}
+
+enum TransactionState {
+  CREATED
+  FUNDED
+  PUBLISHED
+  NEGOTIATING
+  AGREED
+  IN_PROGRESS
+  SUBMITTED
+  EVALUATING
+  AWAITING_CLIENT_REVIEW
+  REVISION_REQUESTED
+  DISPUTED
+  APPROVED
+  SETTLED
+  CANCELLED
+}
+
+enum LedgerAccountType {
+  PLATFORM_SIMULATED_SOURCE
+  CLIENT_WALLET
+  ESCROW_HOLD
+  FREELANCER_WALLET
+  AGENT_COMMISSION
+}
+
+enum LedgerEntryType {
+  SIMULATED_TOPUP
+  FUND_ESCROW
+  RESERVE_AGREEMENT
+  SETTLE_FREELANCER
+  SETTLE_COMMISSION
+  REFUND_CLIENT
+  HOLD_DISPUTE
+  DISPUTE_PAYOUT_FREELANCER
+  DISPUTE_REFUND_CLIENT
+}
+
+enum DisputeCategory {
+  CONTRACTUAL_FAILURE
+  CHANGE_REQUEST
+  UNSUBSTANTIATED_REJECTION
+  OTHER
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED_FOR_CLIENT
+  RESOLVED_FOR_FREELANCER
+  RESOLVED_SPLIT
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         UserRole
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  freelancerProfile  FreelancerProfile?
+  clientTasks        Task[]              @relation("ClientTasks")
+  proposals          Proposal[]
+  clientTransactions Transaction[]       @relation("ClientTransactions")
+  freelancerTxns     Transaction[]       @relation("FreelancerTransactions")
+  deliveries         Delivery[]
+  ledgerAccounts     LedgerAccount[]
+  raisedDisputes     Dispute[]           @relation("DisputeRaisedBy")
+  arbitratedDisputes Dispute[]           @relation("DisputeArbitrator")
+}
+
+model FreelancerProfile {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  headline           String
+  bio                String
+  categories         TaskCategory[]
+  typicalHourlyCents Int?
+  completedCount     Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  reputationScores   ReputationScore[]
+  reputationEvidence ReputationEvidence[]
+}
+
+model ReputationScore {
+  id                        String            @id @default(cuid())
+  freelancerProfileId       String
+  freelancerProfile         FreelancerProfile @relation(fields: [freelancerProfileId], references: [id], onDelete: Cascade)
+  category                  TaskCategory
+  qualityScore              Float             @default(0)
+  reliabilityScore          Float             @default(0)
+  priceCompetitivenessScore Float             @default(0)
+  confidence                ScoreConfidence   @default(UNVERIFIED)
+  sampleCount               Int               @default(0)
+  updatedAt                 DateTime          @updatedAt
+
+  @@unique([freelancerProfileId, category])
+}
+
+model ReputationEvidence {
+  id                  String            @id @default(cuid())
+  freelancerProfileId String
+  freelancerProfile   FreelancerProfile @relation(fields: [freelancerProfileId], references: [id], onDelete: Cascade)
+  category            TaskCategory
+  transactionId       String?
+  transaction         Transaction?      @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  scoreAxis           ScoreAxis
+  previousScore       Float
+  newScore            Float
+  delta               Float
+  reason              String
+  createdAt           DateTime          @default(now())
+}
+
+model Task {
+  id                     String         @id @default(cuid())
+  clientId               String
+  client                 User           @relation("ClientTasks", fields: [clientId], references: [id], onDelete: Cascade)
+  title                  String
+  description            String
+  category               TaskCategory
+  complexity             TaskComplexity
+  deliverablesJson       Json
+  maxBudgetCents         Int
+  commissionBps          Int            @default(1000) // 1000 bps = 10.00% static agent commission on savings
+  commissionAcknowledged Boolean        @default(false)
+  commissionAckAt        DateTime?
+  deadline               DateTime
+  revisionLimit          Int            @default(2)
+  reviewWindowMinutes    Int            @default(60)
+  isHistorical           Boolean        @default(false)
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+
+  acceptanceChecks  AcceptanceCheck[]
+  privateEvalConfig PrivateEvalConfig?
+  proposals         Proposal[]
+  negotiations      Negotiation[]
+  agreements        Agreement[]
+  transaction       Transaction?
+  activityLogs      AgentActivityLog[]
+}
+
+model AcceptanceCheck {
+  id          String  @id @default(cuid())
+  taskId      String
+  task        Task    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  orderIndex  Int
+  checkType   String
+  label       String
+  description String
+  configJson  Json
+  required    Boolean @default(true)
+
+  evaluationItems EvaluationItem[]
+}
+
+model PrivateEvalConfig {
+  id            String   @id @default(cuid())
+  taskId        String   @unique
+  task          Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  internalNotes String   @default("")
+  weightsJson   Json
+  priorityBias  String   @default("BALANCED")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Proposal {
+  id                 String         @id @default(cuid())
+  taskId             String
+  task               Task           @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  freelancerId       String
+  freelancer         User           @relation(fields: [freelancerId], references: [id], onDelete: Cascade)
+  proposedPriceCents Int
+  estimatedDays      Int            @default(3)
+  pitch              String
+  status             ProposalStatus @default(PENDING)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  negotiation Negotiation?
+  agreements  Agreement[]
+
+  @@unique([taskId, freelancerId])
+}
+
+model Negotiation {
+  id                String            @id @default(cuid())
+  taskId            String
+  task              Task              @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  proposalId        String            @unique
+  proposal          Proposal          @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  transactionId     String
+  transaction       Transaction       @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  roundCount        Int               @default(0)
+  maxRounds         Int               @default(6)
+  status            NegotiationStatus @default(ACTIVE)
+  currentOfferCents Int?
+  lastActorRole     NegotiationActorRole?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  messages     NegotiationMessage[]
+  activityLogs AgentActivityLog[]
+}
+
+model NegotiationMessage {
+  id               String               @id @default(cuid())
+  negotiationId    String
+  negotiation      Negotiation          @relation(fields: [negotiationId], references: [id], onDelete: Cascade)
+  roundNumber      Int
+  senderRole       NegotiationActorRole
+  action           NegotiationAction
+  offerPriceCents  Int?
+  publicMessage    String
+  privateReasoning String?
+  createdAt        DateTime             @default(now())
+}
+
+model Transaction {
+  id                   String           @id @default(cuid())
+  taskId               String           @unique
+  task                 Task             @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  clientId             String
+  client               User             @relation("ClientTransactions", fields: [clientId], references: [id], onDelete: Cascade)
+  freelancerId         String?
+  freelancer           User?            @relation("FreelancerTransactions", fields: [freelancerId], references: [id], onDelete: SetNull)
+  activeProposalId     String?
+  state                TransactionState @default(CREATED)
+  maxBudgetCents       Int
+  agreedAmountCents    Int?
+  commissionBps        Int              @default(1000)
+  savingsCents         Int?
+  agentCommissionCents Int?
+  clientRefundCents    Int?
+  revisionsUsed        Int              @default(0)
+  reviewDeadlineAt     DateTime?
+  settledAt            DateTime?
+  isHistorical         Boolean          @default(false)
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  negotiations       Negotiation[]
+  agreement          Agreement?
+  deliveries         Delivery[]
+  evaluations        Evaluation[]
+  events             TransactionEvent[]
+  ledgerEntries      LedgerEntry[]
+  activityLogs       AgentActivityLog[]
+  disputes           Dispute[]
+  reputationEvidence ReputationEvidence[]
+}
+
+model TransactionEvent {
+  id            String            @id @default(cuid())
+  transactionId String
+  transaction   Transaction       @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  fromState     TransactionState?
+  toState       TransactionState
+  actorId       String?
+  actorRole     String
+  reason        String
+  metadataJson  Json?
+  createdAt     DateTime          @default(now())
+}
+
+model Agreement {
+  id                  String   @id @default(cuid())
+  transactionId       String   @unique
+  transaction         Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  taskId              String
+  task                Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  proposalId          String
+  proposal            Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  version             Int      @default(1)
+  agreedPriceCents    Int
+  deadline            DateTime
+  revisionLimit       Int
+  reviewWindowMinutes Int
+  deliverablesJson    Json
+  checksSnapshotJson  Json
+  canonicalJson       String
+  sha256Hash          String
+  clientAgreedAt      DateTime
+  freelancerAgreedAt  DateTime
+  lockedAt            DateTime @default(now())
+}
+
+model Delivery {
+  id             String      @id @default(cuid())
+  transactionId  String
+  transaction    Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  freelancerId   String
+  freelancer     User        @relation(fields: [freelancerId], references: [id], onDelete: Cascade)
+  revisionNumber Int         @default(0)
+  textContent    String?
+  filesJson      Json
+  notes          String?
+  submittedAt    DateTime    @default(now())
+
+  evaluation Evaluation?
+}
+
+model Evaluation {
+  id                 String      @id @default(cuid())
+  transactionId      String
+  transaction        Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  deliveryId         String      @unique
+  delivery           Delivery    @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  evaluatorType      String      @default("DETERMINISTIC")
+  overallPass        Boolean
+  passedCount        Int
+  totalCount         Int
+  summaryText        String?
+  summaryGeneratedBy String?
+  evaluatedAt        DateTime    @default(now())
+
+  items EvaluationItem[]
+}
+
+model EvaluationItem {
+  id                String           @id @default(cuid())
+  evaluationId      String
+  evaluation        Evaluation       @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  acceptanceCheckId String?
+  acceptanceCheck   AcceptanceCheck? @relation(fields: [acceptanceCheckId], references: [id], onDelete: SetNull)
+  requirement       String
+  expected          String
+  actual            String
+  evidence          String
+  passed            Boolean
+  explanation       String
+}
+
+model LedgerAccount {
+  id           String            @id @default(cuid())
+  ownerId      String?
+  owner        User?             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  accountType  LedgerAccountType
+  label        String
+  balanceCents Int               @default(0)
+  isSimulated  Boolean           @default(true)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  debitEntries  LedgerEntry[] @relation("DebitAccount")
+  creditEntries LedgerEntry[] @relation("CreditAccount")
+
+  @@unique([ownerId, accountType])
+}
+
+model LedgerEntry {
+  id              String          @id @default(cuid())
+  transactionId   String?
+  transaction     Transaction?    @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  debitAccountId  String
+  debitAccount    LedgerAccount   @relation("DebitAccount", fields: [debitAccountId], references: [id], onDelete: Restrict)
+  creditAccountId String
+  creditAccount   LedgerAccount   @relation("CreditAccount", fields: [creditAccountId], references: [id], onDelete: Restrict)
+  amountCents     Int
+  entryType       LedgerEntryType
+  description     String
+  isSimulated     Boolean         @default(true)
+  createdAt       DateTime        @default(now())
+}
+
+model AgentActivityLog {
+  id               String       @id @default(cuid())
+  taskId           String
+  task             Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  transactionId    String?
+  transaction      Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  negotiationId    String?
+  negotiation      Negotiation? @relation(fields: [negotiationId], references: [id], onDelete: SetNull)
+  eventType        String
+  summary          String
+  privateReasoning String?
+  metadataJson     Json?
+  createdAt        DateTime     @default(now())
+}
+
+model Dispute {
+  id                    String          @id @default(cuid())
+  transactionId         String
+  transaction           Transaction     @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  raisedById            String
+  raisedBy              User            @relation("DisputeRaisedBy", fields: [raisedById], references: [id], onDelete: Cascade)
+  raisedByRole          UserRole
+  category              DisputeCategory
+  citedRequirement      String
+  reason                String
+  evidenceJson          Json?
+  status                DisputeStatus   @default(OPEN)
+  resolutionNotes       String?
+  clientRefundCents     Int?
+  freelancerPayoutCents Int?
+  arbitratorId          String?
+  arbitrator            User?           @relation("DisputeArbitrator", fields: [arbitratorId], references: [id], onDelete: SetNull)
+  resolvedAt            DateTime?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+}
