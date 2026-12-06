@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { handleApiError, requireApiSession } from "@/modules/auth/guards";
+import { startNegotiationForProposal } from "@/modules/agent/orchestrator";
 
 const createProposalSchema = z.object({
   proposedPriceCents: z.number().int().positive().max(100_000_000),
@@ -116,7 +117,23 @@ export async function POST(
       },
     });
 
-    return NextResponse.json({ proposal }, { status: 201 });
+    // If task is PUBLISHED and not currently negotiating another proposal,
+    // autonomously launch the BidPilot Gemini negotiator immediately.
+    let negotiation = null;
+    if (task.transaction.state === "PUBLISHED") {
+      try {
+        const started = await startNegotiationForProposal({
+          proposalId: proposal.id,
+          actorId: "bidpilot-agent",
+          actorRole: "AGENT",
+        });
+        negotiation = started.negotiation;
+      } catch (err) {
+        console.warn("[Auto-start negotiation skipped]", err);
+      }
+    }
+
+    return NextResponse.json({ proposal, negotiation }, { status: 201 });
   } catch (error) {
     return handleApiError(error);
   }

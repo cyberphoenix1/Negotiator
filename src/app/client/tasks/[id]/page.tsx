@@ -5,6 +5,8 @@ import { Navbar } from "@/components/Navbar";
 import { ClientTaskActions } from "@/components/ClientTaskActions";
 import { FreelancerScoreCard } from "@/components/FreelancerScoreCard";
 import { AgreementCard } from "@/components/AgreementCard";
+import { LiveNegotiationPanel } from "@/components/LiveNegotiationPanel";
+import { StartNegotiationButton } from "@/components/StartNegotiationButton";
 import { prisma } from "@/lib/db";
 import { getEscrowProvider } from "@/modules/escrow";
 import { formatCents } from "@/modules/escrow/money";
@@ -36,7 +38,10 @@ export default async function ClientTaskDetailPage(context: {
             },
           },
           negotiation: {
-            select: { id: true, status: true, roundCount: true, currentOfferCents: true },
+            include: {
+              messages: { orderBy: { createdAt: "asc" } },
+              activityLogs: { orderBy: { createdAt: "desc" } },
+            },
           },
         },
         orderBy: { createdAt: "desc" },
@@ -145,6 +150,36 @@ export default async function ClientTaskDetailPage(context: {
                         scores={p.freelancer.freelancerProfile?.reputationScores ?? []}
                         compact
                       />
+                      {p.status === "PENDING" && state === "PUBLISHED" && (
+                        <div className="flex justify-end pt-1">
+                          <StartNegotiationButton proposalId={p.id} />
+                        </div>
+                      )}
+                      {p.negotiation && (
+                        <div className="pt-2">
+                          <LiveNegotiationPanel
+                            negotiationId={p.negotiation.id}
+                            viewerRole="CLIENT"
+                            initialData={{
+                              id: p.negotiation.id,
+                              status: p.negotiation.status,
+                              roundCount: p.negotiation.roundCount,
+                              maxRounds: p.negotiation.maxRounds,
+                              currentOfferCents: p.negotiation.currentOfferCents,
+                              lastActorRole: p.negotiation.lastActorRole,
+                              transactionState: state,
+                              messages: p.negotiation.messages.map((m) => ({
+                                ...m,
+                                createdAt: m.createdAt.toISOString(),
+                              })),
+                              activityLogs: p.negotiation.activityLogs.map((l) => ({
+                                ...l,
+                                createdAt: l.createdAt.toISOString(),
+                              })),
+                            }}
+                          />
+                        </div>
+                      )}
                     </div>
                   ))
                 )}

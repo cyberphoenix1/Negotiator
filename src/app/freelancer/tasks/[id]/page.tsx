@@ -5,6 +5,8 @@ import { serializeTaskForFreelancer } from "@/modules/auth/serializers";
 import { Navbar } from "@/components/Navbar";
 import { ProposalForm } from "@/components/ProposalForm";
 import { AgreementCard } from "@/components/AgreementCard";
+import { LiveNegotiationPanel } from "@/components/LiveNegotiationPanel";
+import { serializeNegotiationMessageForFreelancer } from "@/modules/auth/serializers";
 import { prisma } from "@/lib/db";
 import { getEscrowProvider } from "@/modules/escrow";
 import { formatCents } from "@/modules/escrow/money";
@@ -45,7 +47,11 @@ export default async function FreelancerTaskDetailPage(context: {
   const myProposal = await prisma.proposal.findUnique({
     where: { taskId_freelancerId: { taskId: task.id, freelancerId: session.userId } },
     include: {
-      negotiation: true,
+      negotiation: {
+        include: {
+          messages: { orderBy: { createdAt: "asc" } },
+        },
+      },
     },
   });
 
@@ -162,9 +168,24 @@ export default async function FreelancerTaskDetailPage(context: {
                 {myProposal.pitch}
               </p>
               {myProposal.negotiation ? (
-                <div className="mt-3 text-xs font-medium text-indigo-800">
-                  Negotiation Status: <strong>{myProposal.negotiation.status}</strong> (Round{" "}
-                  {myProposal.negotiation.roundCount}/{myProposal.negotiation.maxRounds})
+                <div className="mt-4">
+                  <LiveNegotiationPanel
+                    negotiationId={myProposal.negotiation.id}
+                    viewerRole="FREELANCER"
+                    initialData={{
+                      id: myProposal.negotiation.id,
+                      status: myProposal.negotiation.status,
+                      roundCount: myProposal.negotiation.roundCount,
+                      maxRounds: myProposal.negotiation.maxRounds,
+                      currentOfferCents: myProposal.negotiation.currentOfferCents,
+                      lastActorRole: myProposal.negotiation.lastActorRole,
+                      transactionState: safeTask.transaction?.state ?? "NEGOTIATING",
+                      messages: myProposal.negotiation.messages.map((m) => {
+                        const safe = serializeNegotiationMessageForFreelancer(m);
+                        return { ...safe, createdAt: safe.createdAt.toISOString() };
+                      }),
+                    }}
+                  />
                 </div>
               ) : (
                 <div className="mt-3 text-xs text-slate-500">
