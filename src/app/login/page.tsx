@@ -156,11 +156,10 @@ export default function LoginPage() {
                     setMode("login");
                     setError(null);
                   }}
-                  className={`flex-1 rounded-md py-1.5 text-sm font-medium ${
-                    mode === "login"
+                  className={`flex-1 rounded-md py-1.5 text-sm font-medium ${mode === "login"
                       ? "bg-white text-slate-900 shadow-sm"
                       : "text-slate-600 hover:text-slate-900"
-                  }`}
+                    }`}
                 >
                   Sign In
                 </button>
@@ -170,11 +169,10 @@ export default function LoginPage() {
                     setMode("register");
                     setError(null);
                   }}
-                  className={`flex-1 rounded-md py-1.5 text-sm font-medium ${
-                    mode === "register"
+                  className={`flex-1 rounded-md py-1.5 text-sm font-medium ${mode === "register"
                       ? "bg-white text-slate-900 shadow-sm"
                       : "text-slate-600 hover:text-slate-900"
-                  }`}
+                    }`}
                 >
                   Create Account
                 </button>
@@ -260,8 +258,8 @@ export default function LoginPage() {
                   {loading
                     ? "Signing in..."
                     : mode === "login"
-                    ? "Sign In"
-                    : "Create Account"}
+                      ? "Sign In"
+                      : "Create Account"}
                 </button>
               </form>
             </div>
@@ -297,13 +295,12 @@ export default function LoginPage() {
                     <div className="flex w-full items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-slate-900">{acct.label}</span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          acct.role === "CLIENT"
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${acct.role === "CLIENT"
                             ? "bg-indigo-100 text-indigo-800"
                             : acct.role === "FREELANCER"
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-amber-100 text-amber-800"
-                        }`}
+                              ? "bg-emerald-100 text-emerald-800"
+                              : "bg-amber-100 text-amber-800"
+                          }`}
                       >
                         {acct.role}
                       </span>

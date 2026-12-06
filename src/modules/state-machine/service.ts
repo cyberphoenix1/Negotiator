@@ -173,11 +173,11 @@ export async function transitionTransaction(params: TransitionTransactionParams)
     const breakdownUpdate: Prisma.TransactionUpdateInput =
       escrowResult?.breakdown
         ? {
-            savingsCents: escrowResult.breakdown.savingsCents,
-            agentCommissionCents: escrowResult.breakdown.agentCommissionCents,
-            clientRefundCents: escrowResult.breakdown.clientRefundCents,
-            settledAt: new Date(),
-          }
+          savingsCents: escrowResult.breakdown.savingsCents,
+          agentCommissionCents: escrowResult.breakdown.agentCommissionCents,
+          clientRefundCents: escrowResult.breakdown.clientRefundCents,
+          settledAt: new Date(),
+        }
         : {};
 
     const updated = await db.transaction.update({
@@ -201,10 +201,10 @@ export async function transitionTransaction(params: TransitionTransactionParams)
           ...(params.metadata ?? {}),
           ...(escrowResult
             ? {
-                escrowStatus: escrowResult.status,
-                escrowTxRef: escrowResult.txRef,
-                escrowIsSimulated: escrowResult.isSimulated,
-              }
+              escrowStatus: escrowResult.status,
+              escrowTxRef: escrowResult.txRef,
+              escrowIsSimulated: escrowResult.isSimulated,
+            }
             : {}),
         } as Prisma.InputJsonValue,
       },

@@ -90,12 +90,12 @@ async function buildAgentContext(
     freelancerHeadline: proposal.freelancer.freelancerProfile?.headline ?? "Freelancer",
     reputation: catScore
       ? {
-          qualityScore: catScore.qualityScore,
-          reliabilityScore: catScore.reliabilityScore,
-          priceCompetitivenessScore: catScore.priceCompetitivenessScore,
-          confidence: catScore.confidence,
-          sampleCount: catScore.sampleCount,
-        }
+        qualityScore: catScore.qualityScore,
+        reliabilityScore: catScore.reliabilityScore,
+        priceCompetitivenessScore: catScore.priceCompetitivenessScore,
+        confidence: catScore.confidence,
+        sampleCount: catScore.sampleCount,
+      }
       : null,
     recentEvidence:
       proposal.freelancer.freelancerProfile?.reputationEvidence.map((e) => ({
@@ -472,9 +472,8 @@ async function applyAgentTurnOutcome(params: {
         transactionId: params.transactionId,
         negotiationId: params.negotiationId,
         eventType: `AGENT_${decision.action}`,
-        summary: `Round ${params.roundNumber}: Agent chose ${decision.action}${
-          decision.priceCents ? ` at ${formatCents(decision.priceCents)}` : ""
-        }`,
+        summary: `Round ${params.roundNumber}: Agent chose ${decision.action}${decision.priceCents ? ` at ${formatCents(decision.priceCents)}` : ""
+          }`,
         privateReasoning: decision.privateReasoning,
         metadataJson: {
           modelUsed: params.modelUsed,

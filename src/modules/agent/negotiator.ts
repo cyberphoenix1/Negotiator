@@ -178,10 +178,10 @@ export function buildSafeFallbackDecision(ctx: AgentNegotiationContext): AgentTu
   const targetRatio = isUnverified
     ? 0.68
     : quality >= 90 && reliability >= 90
-    ? 0.88
-    : reliability < 60
-    ? 0.62
-    : 0.78;
+      ? 0.88
+      : reliability < 60
+        ? 0.62
+        : 0.78;
   const targetCeilingCents = Math.min(
     ctx.clientMaxBudgetCents,
     Math.round(ctx.clientMaxBudgetCents * targetRatio)
@@ -217,9 +217,8 @@ export function buildSafeFallbackDecision(ctx: AgentNegotiationContext): AgentTu
       )}.`,
       privateReasoning: `Opening round ${ctx.roundNumber} at ${(openRatio * 100).toFixed(
         0
-      )}% of budget (${formatCents(openingCents)}). Freelancer quality=${quality}, reliability=${reliability}, confidence=${
-        ctx.reputation?.confidence ?? "UNVERIFIED"
-      }.`,
+      )}% of budget (${formatCents(openingCents)}). Freelancer quality=${quality}, reliability=${reliability}, confidence=${ctx.reputation?.confidence ?? "UNVERIFIED"
+        }.`,
     };
   }
 
