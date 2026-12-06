@@ -61,6 +61,11 @@ export default async function FreelancerTaskDetailPage(context: {
 
   const isWinner = task.transaction?.freelancerId === session.userId;
   const agreement = isWinner ? task.transaction?.agreement : null;
+  const escrowOps =
+    isWinner && task.transaction
+      ? await escrow.getTransactionEscrowOperations(task.transaction.id)
+      : [];
+  const explorerUrl = (process.env.TACHI_EXPLORER_URL?.trim() || "https://signet.tachibtcscan.com").replace(/\/$/, "");
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -103,6 +108,31 @@ export default async function FreelancerTaskDetailPage(context: {
 
         <div className="space-y-6">
           {agreement && <AgreementCard agreement={agreement} />}
+          {!escrow.isSimulated && escrowOps.length > 0 && (
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs text-xs">
+              <div className="font-semibold text-slate-900">
+                On-Chain Escrow Receipts (Tachi / Bitcoin Signet · MockUSD Test Token)
+              </div>
+              <div className="mt-2 space-y-1.5">
+                {escrowOps.map((op) => (
+                  <div key={op.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono">{op.operation}</span>
+                    <span className="font-bold">{op.status}</span>
+                    {op.txRef && (
+                      <a
+                        href={`${explorerUrl}/tx/${op.txRef}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-mono text-indigo-600 hover:underline"
+                      >
+                        {op.txRef}
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
             <h2 className="text-sm font-semibold text-slate-900">Requirements & Deliverables</h2>

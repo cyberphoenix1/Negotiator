@@ -16,10 +16,13 @@
   },
   "dependencies": {
     "@google/genai": "^1.0.0",
+    "@noble/curves": "^2.4.0",
     "@prisma/client": "^6.6.0",
+    "@tachibtc/tachi-sdk-ts": "^0.3.0",
     "next": "^15.3.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "viem": "^2.58.10",
     "zod": "^3.24.2"
   },
   "devDependencies": {

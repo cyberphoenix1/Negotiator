@@ -45,9 +45,13 @@ export function Navbar({ user, isSimulatedEscrow = false }: NavbarProps) {
             </span>
             <span className="text-lg">BidPilot</span>
           </Link>
-          {isSimulatedEscrow && (
+          {isSimulatedEscrow ? (
             <span className="hidden rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 sm:inline-block">
               Simulated Escrow (No Real Funds)
+            </span>
+          ) : (
+            <span className="hidden rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800 sm:inline-block">
+              Tachi / Bitcoin Signet · MockUSD Test Token
             </span>
           )}
         </div>

@@ -329,6 +329,10 @@ model Transaction {
   revisionsUsed        Int              @default(0)
   reviewDeadlineAt     DateTime?
   settledAt            DateTime?
+  txRef                String?
+  onChainState         String?
+  onChainDealId        String?
+  lastReconciledAt     DateTime?
   isHistorical         Boolean          @default(false)
   createdAt            DateTime         @default(now())
   updatedAt            DateTime         @updatedAt

@@ -1,7 +1,9 @@
 import type { EscrowProvider } from "./provider";
 import { SimulatedEscrowProvider } from "./simulated-provider";
+import { TachiEscrowProvider } from "./tachi-provider";
 
 const simulatedInstance = new SimulatedEscrowProvider();
+const tachiInstance = new TachiEscrowProvider();
 
 /**
  * Resolves the active EscrowProvider from ESCROW_PROVIDER env var (simulated | tachi).
@@ -15,7 +17,7 @@ export function getEscrowProvider(): EscrowProvider {
   }
 
   if (mode === "tachi") {
-    throw new Error("Tachi on-chain escrow provider is not implemented yet.");
+    return tachiInstance;
   }
 
   throw new Error(
@@ -25,3 +27,4 @@ export function getEscrowProvider(): EscrowProvider {
 
 export type { EscrowProvider, EscrowOpResult, EscrowOpStatus } from "./provider";
 export { EscrowError } from "./simulated-provider";
+export { TachiEscrowProvider } from "./tachi-provider";

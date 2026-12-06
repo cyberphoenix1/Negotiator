@@ -23,6 +23,8 @@ yarn-error.log*
 # Env
 .env
 .env*.local
+.tachi-keys.json
+*.key
 
 # TypeScript
 *.tsbuildinfo

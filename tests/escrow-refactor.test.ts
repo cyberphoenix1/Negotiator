@@ -32,13 +32,15 @@ describe("Escrow refactor: provider selection, token unit conversion, and guards
     expect(smallestUnitToCents(500n, 2)).toBe(500);
   });
 
-  it("selects simulated provider by default and fails fast for tachi or unknown provider", () => {
+  it("selects simulated provider by default, tachi when configured, and fails fast for unknown", () => {
     delete process.env.ESCROW_PROVIDER;
     const sim = getEscrowProvider();
     expect(sim.isSimulated).toBe(true);
 
     process.env.ESCROW_PROVIDER = "tachi";
-    expect(() => getEscrowProvider()).toThrow(/not implemented yet/i);
+    const tachi = getEscrowProvider();
+    expect(tachi.isSimulated).toBe(false);
+    expect(tachi.providerName).toContain("Tachi");
 
     process.env.ESCROW_PROVIDER = "invalid_provider";
     expect(() => getEscrowProvider()).toThrow(/Unknown ESCROW_PROVIDER/i);

@@ -3,6 +3,7 @@ import {
   LedgerAccountType,
   LedgerEntryType,
   Prisma,
+  type EscrowOperation,
   type LedgerEntry,
 } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -711,6 +712,13 @@ export class SimulatedEscrowProvider implements EscrowProvider {
 
   async getTransactionLedgerEntries(transactionId: string): Promise<LedgerEntry[]> {
     return prisma.ledgerEntry.findMany({
+      where: { transactionId },
+      orderBy: { createdAt: "desc" },
+    });
+  }
+
+  async getTransactionEscrowOperations(transactionId: string): Promise<EscrowOperation[]> {
+    return prisma.escrowOperation.findMany({
       where: { transactionId },
       orderBy: { createdAt: "desc" },
     });

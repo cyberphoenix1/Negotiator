@@ -1,4 +1,4 @@
-import type { LedgerEntry, Prisma } from "@prisma/client";
+import type { EscrowOperation, LedgerEntry, Prisma } from "@prisma/client";
 import type { SettlementBreakdown } from "./money";
 
 export type EscrowOpStatus = "CONFIRMED" | "PENDING" | "FAILED";
@@ -105,6 +105,7 @@ export interface EscrowProvider {
     tx?: Prisma.TransactionClient;
   }): Promise<{ balanceCents: number; txRef: string | null }>;
   getTransactionLedgerEntries(transactionId: string): Promise<LedgerEntry[]>;
+  getTransactionEscrowOperations(transactionId: string): Promise<EscrowOperation[]>;
   getRecentUserLedgerEntries(
     userId: string,
     accountType: "CLIENT_WALLET" | "FREELANCER_WALLET",

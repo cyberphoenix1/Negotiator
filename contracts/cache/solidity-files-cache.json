@@ -1,0 +1,78 @@
+{
+  "_format": "hh-sol-cache-2",
+  "files": {
+    "C:\\Software\\Negotiator\\contracts\\contracts\\BidPilotEscrow.sol": {
+      "lastModificationDate": 1796571422551,
+      "contentHash": "c0f22592dc92c028d3af06926429bf9c",
+      "sourceName": "contracts/BidPilotEscrow.sol",
+      "solcConfig": {
+        "version": "0.8.24",
+        "settings": {
+          "evmVersion": "cancun",
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.8.24"
+      ],
+      "artifacts": [
+        "BidPilotEscrow",
+        "IERC20"
+      ]
+    },
+    "C:\\Software\\Negotiator\\contracts\\contracts\\MockUSD.sol": {
+      "lastModificationDate": 1796571422527,
+      "contentHash": "498f6c056ab2a284818cb2236b7000f3",
+      "sourceName": "contracts/MockUSD.sol",
+      "solcConfig": {
+        "version": "0.8.24",
+        "settings": {
+          "evmVersion": "cancun",
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.8.24"
+      ],
+      "artifacts": [
+        "MockUSD"
+      ]
+    }
+  }
+}

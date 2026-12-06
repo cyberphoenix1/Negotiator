@@ -56,6 +56,9 @@ export default async function ClientTaskDetailPage(context: {
   const escrow = getEscrowProvider();
   const txn = task.transaction;
   const ledgerEntries = txn ? await escrow.getTransactionLedgerEntries(txn.id) : [];
+  const escrowOps = txn ? await escrow.getTransactionEscrowOperations(txn.id) : [];
+  const explorerUrl = (process.env.TACHI_EXPLORER_URL?.trim() || "https://signet.tachibtcscan.com").replace(/\/$/, "");
+  const escrowContractAddr = process.env.TACHI_ESCROW_ADDRESS?.trim();
   const state = txn?.state ?? "CREATED";
   const deliverables = Array.isArray(task.deliverablesJson)
     ? (task.deliverablesJson as string[])
@@ -256,9 +259,62 @@ export default async function ClientTaskDetailPage(context: {
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-              <h2 className="text-sm font-semibold text-slate-900">
-                {escrow.isSimulated ? "Simulated Escrow Ledger" : "Escrow Ledger"} ({ledgerEntries.length})
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-slate-900">
+                  {escrow.isSimulated ? "Simulated Escrow Ledger" : "Tachi On-Chain Escrow"} ({escrow.isSimulated ? ledgerEntries.length : escrowOps.length})
+                </h2>
+                <span className="text-[11px] font-medium text-slate-500">
+                  {escrow.providerName}
+                </span>
+              </div>
+              {!escrow.isSimulated && escrowContractAddr && (
+                <div className="mt-2 text-[11px] text-slate-600">
+                  Contract:{" "}
+                  <a
+                    href={`${explorerUrl}/address/${escrowContractAddr}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-mono text-indigo-600 hover:underline"
+                  >
+                    {escrowContractAddr}
+                  </a>
+                </div>
+              )}
+              {escrowOps.length > 0 && (
+                <div className="mt-3 space-y-2">
+                  {escrowOps.map((op) => (
+                    <div
+                      key={op.id}
+                      className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-slate-800">{op.operation}</span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            op.status === "CONFIRMED"
+                              ? "bg-emerald-100 text-emerald-800"
+                              : op.status === "PENDING"
+                              ? "bg-amber-100 text-amber-800"
+                              : "bg-red-100 text-red-800"
+                          }`}
+                        >
+                          {op.status}
+                        </span>
+                      </div>
+                      {op.txRef && (
+                        <a
+                          href={`${explorerUrl}/tx/${op.txRef}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-1 block break-all font-mono text-[11px] text-indigo-600 hover:underline"
+                        >
+                          tx: {op.txRef}
+                        </a>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
               <div className="mt-3 space-y-2">
                 {ledgerEntries.length === 0 ? (
                   <p className="text-xs text-slate-500">No ledger entries yet.</p>
