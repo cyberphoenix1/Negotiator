@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { hashPassword } from "@/modules/auth/password";
 import { setSessionCookie } from "@/modules/auth/session";
 import { getDefaultRouteForRole } from "@/modules/auth/guards";
+import { getEscrowProvider } from "@/modules/escrow";
 
 const registerSchema = z.object({
   email: z.string().email(),
@@ -46,16 +47,15 @@ export async function POST(req: Request) {
         },
       });
 
+      const escrow = getEscrowProvider();
       if (role === "CLIENT") {
-        // Give new simulated client accounts a starting simulated wallet balance ($10,000)
-        await tx.ledgerAccount.create({
-          data: {
-            ownerId: created.id,
-            accountType: "CLIENT_WALLET",
-            label: `${created.name} Simulated Wallet`,
-            balanceCents: 1_000_000,
-            isSimulated: true,
-          },
+        // Initialize client wallet via active EscrowProvider
+        await escrow.ensureUserWallet({
+          userId: created.id,
+          accountType: "CLIENT_WALLET",
+          label: `${created.name} Wallet`,
+          initialBalanceCents: 1_000_000,
+          tx,
         });
       } else if (role === "FREELANCER") {
         const categories =
@@ -86,14 +86,12 @@ export async function POST(req: Request) {
           })),
         });
 
-        await tx.ledgerAccount.create({
-          data: {
-            ownerId: created.id,
-            accountType: "FREELANCER_WALLET",
-            label: `${created.name} Simulated Earnings`,
-            balanceCents: 0,
-            isSimulated: true,
-          },
+        await escrow.ensureUserWallet({
+          userId: created.id,
+          accountType: "FREELANCER_WALLET",
+          label: `${created.name} Earnings`,
+          initialBalanceCents: 0,
+          tx,
         });
       }
 

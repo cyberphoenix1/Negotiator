@@ -1,9 +1,11 @@
 import { requirePageSession } from "@/modules/auth/guards";
 import { Navbar } from "@/components/Navbar";
 import { prisma } from "@/lib/db";
+import { getEscrowProvider } from "@/modules/escrow";
 
 export default async function AdminDashboardPage() {
   const session = await requirePageSession(["ADMIN"]);
+  const escrow = getEscrowProvider();
   const freelancers = await prisma.freelancerProfile.findMany({
     include: {
       user: { select: { id: true, name: true, email: true } },
@@ -14,7 +16,10 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <Navbar user={{ id: session.userId, name: session.name, email: session.email, role: session.role }} />
+      <Navbar
+        user={{ id: session.userId, name: session.name, email: session.email, role: session.role }}
+        isSimulatedEscrow={escrow.isSimulated}
+      />
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         <h1 className="text-2xl font-bold text-slate-900">Admin Arbitration & Talent Database</h1>
         <p className="mt-1 text-sm text-slate-600">

@@ -108,6 +108,21 @@ enum LedgerEntryType {
   DISPUTE_REFUND_CLIENT
 }
 
+enum EscrowOperationType {
+  FUND
+  RESERVE
+  SETTLE
+  REFUND
+  HOLD
+  DISPUTE_RESOLVE
+}
+
+enum EscrowOpStatus {
+  CONFIRMED
+  PENDING
+  FAILED
+}
+
 enum DisputeCategory {
   CONTRACTUAL_FAILURE
   CHANGE_REQUEST
@@ -324,6 +339,7 @@ model Transaction {
   evaluations        Evaluation[]
   events             TransactionEvent[]
   ledgerEntries      LedgerEntry[]
+  escrowOperations   EscrowOperation[]
   activityLogs       AgentActivityLog[]
   disputes           Dispute[]
   reputationEvidence ReputationEvidence[]
@@ -440,6 +456,20 @@ model LedgerEntry {
   description     String
   isSimulated     Boolean         @default(true)
   createdAt       DateTime        @default(now())
+}
+
+model EscrowOperation {
+  id            String              @id @default(cuid())
+  transactionId String
+  transaction   Transaction         @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  operation     EscrowOperationType
+  status        EscrowOpStatus
+  txRef         String?
+  isSimulated   Boolean             @default(true)
+  resultJson    Json?
+  createdAt     DateTime            @default(now())
+
+  @@unique([transactionId, operation])
 }
 
 model AgentActivityLog {

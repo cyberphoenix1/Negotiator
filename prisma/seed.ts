@@ -1,5 +1,4 @@
 import {
-  PrismaClient,
   UserRole,
   TaskCategory,
   TaskComplexity,
@@ -10,9 +9,8 @@ import {
   LedgerEntryType,
   ProposalStatus,
 } from "@prisma/client";
+import { prisma } from "../src/lib/db";
 import { hashPassword } from "../src/modules/auth/password";
-
-const prisma = new PrismaClient();
 
 export const DEMO_PASSWORD = "password123";
 

@@ -11,9 +11,10 @@ interface NavbarProps {
     email: string;
     role: "CLIENT" | "FREELANCER" | "ADMIN";
   } | null;
+  isSimulatedEscrow?: boolean;
 }
 
-export function Navbar({ user }: NavbarProps) {
+export function Navbar({ user, isSimulatedEscrow = false }: NavbarProps) {
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -44,9 +45,11 @@ export function Navbar({ user }: NavbarProps) {
             </span>
             <span className="text-lg">BidPilot</span>
           </Link>
-          <span className="hidden rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 sm:inline-block">
-            Simulated Escrow (No Real Funds)
-          </span>
+          {isSimulatedEscrow && (
+            <span className="hidden rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 sm:inline-block">
+              Simulated Escrow (No Real Funds)
+            </span>
+          )}
         </div>
 
         <nav className="flex items-center gap-4 text-sm">
